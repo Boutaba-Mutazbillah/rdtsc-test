@@ -18,3 +18,8 @@ _start:
 
     SUB EAX, ESI
     MOV EBX, EAX
+	
+    xor eax, eax
+	xor ecx, ecx 
+	
+	hlt
