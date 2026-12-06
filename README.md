@@ -1,78 +1,61 @@
-# PBMS-Pulses-Behavioral-Metric-Software-
-PBMS is a dynamic x86 (32-bit) timing side-channel process that tracks CPU hardware execution behavior. By capturing a 28 clock cycles metric via RDTSC, it successfully exposes a definitive L1 Cache Hit.
+# PBMS (Pulses Behavioral Metric Software)
 
-A dynamic hardware-level security research tool designed to analyze and isolate CPU physical execution behavior via timing side-channel analysis on the x86 architecture.
+A dynamic x86 (32-bit) timing side-channel tool that measures CPU execution latency via `RDTSC`. By capturing a 28-cycle delta, it demonstrates a measurable L1 Data Cache hit at the hardware level.
 
 ---
 
 ## 1. Project Overview & Objective
 
-**PBMS (Pulses Behavioral Metric Software)** is an advanced, non-invasive hardware-level security experiment developed to demonstrate a dynamic **Timing Side-Channel Attack** running on the **x86 (32-bit)** architecture. 
+**PBMS (Pulses Behavioral Metric Software)** is a hardware-level experiment demonstrating a **Timing Side-Channel** on the **x86 (32-bit)** architecture.
 
-The primary objective of this project is to prove that internal CPU physical storage states (such as cache layers) can be reverse-engineered and mapped solely by counting execution ticks at a single-digit clock cycle resolution, without inducing any software-level breach or OS-level modifications.
-
----
+It aims to show that internal CPU storage states can be inferred by measuring execution latency in clock cycles, independent of software bugs or OS hooks.
 
 ## 2. Understanding the Attack Vector: Timing Side-Channels
 
-The fundamental mechanism of this attack does not rely on traditional software vulnerabilities or logical code bugs within the operating system. Instead, it directly exploits the **physical propagation delay and architecture latency constraints** inherent to modern computing hardware. 
-
-The processor interacts with distinct tiers of memory subsystems to fetch, store, and execute data:
+Timing side-channels exploit the physical latency gaps between hardware memory tiers:
 
 ### Memory Subsystems Delay Metrics:
-* **Internal CPU Cache Memory:** An ultra-fast, on-die storage system (divided into L1, L2, and L3 tiers). Hardware operations within these lines execute nearly instantly, requiring only a minimal number of clock cycles (typically below 50 cycles for L1).
-* **Main Random Access Memory (RAM):** An external memory module situated on the motherboard. Due to physical bus limitations and hardware routing, requests pulling from RAM induce an execution penalty requiring hundreds of clock cycles.
+* **Internal CPU Cache Memory:** On-die storage (L1, L2, L3) with execution speeds typically under 50 clock cycles.
+* **Main Random Access Memory (RAM):** External memory requiring hundreds of clock cycles due to bus latency.
 
-**PBMS** leverages this specific variance by reading the hardware's internal timestamp counter before and after an un-cached or cached volatile memory transaction. By calculating the clock tick delta, the software successfully classifies the exact physical layer where the target data resides.
+**PBMS** measures this variance using the CPU's Time-Stamp Counter (`RDTSC`) before and after memory operations to distinguish between cache hits and RAM access.
 
 ---
 
 ## 3. Structural Analysis of the Injected Assembly Code
 
-The lightweight assembly script, compiled using **NASM 3.02** and executed dynamically within memory space at address `00401000`, operates through the following exact low-level pipeline phases:
+The assembly code running at `00401000` (compiled with **NASM**) executes in five concise phases:
 
-### Phase 1: The Padding and Alignment Stage
-Four continuous `NOP` (No Operation) padding instructions are positioned at the entry point of the executable. In x86 architecture, a single `NOP` consumes exactly **1 byte** of memory space. This padding enforces strict pipeline alignment within the instruction decoder block, ensuring subsequent core cycles are fetched cleanly without cache misalignment penalties.
-
-### Phase 2: Dynamic Memory Target Allocation
-The instruction `MOV ECX, ESP` actively duplicates the current stack pointer memory address into the general-purpose register `ECX`. The Stack space is an inherently volatile memory region managed directly by the hardware and is typically pre-cached inside the fastest processor boundary layer (**L1 Data Cache**) to optimize active routines.
-
-### Phase 3: Initial Cycle Stamping
-The execution engine calls the `RDTSC` (Read Time-Stamp Counter) instruction. This reads the internal 64-bit cycle counter register. The primary lower-half bits of this hardware counter are instantly pushed to the `EAX` register and then safely preserved inside the `ESI` register via `MOV ESI, EAX`.
-
-### Phase 4: Target Write Operation & Final Stamping
-The instruction `MOV dword ptr [ECX], EAX` triggers the execution of a 4-byte memory write transaction to the exact destination point mapped inside the stack array. Immediately following the hardware write cycle, a secondary `RDTSC` instruction is fired to instantly capture the newly updated hardware time stamp count.
-
-### Phase 5: Net Metric Delta Extraction
-The instruction `SUB EAX, ESI` computes the net arithmetic difference by subtracting the boot time counter stored in `ESI` from the final counter recorded in `EAX`. This absolute hardware latency delta is subsequently committed to the general-purpose register `EBX` via `MOV EBX, EAX` for immediate structural analysis.
-
+* **Phase 1 (Padding):** Uses four `NOP` instructions for pipeline alignment.
+* **Phase 2 (Stack Target):** `MOV ECX, ESP` caches the stack pointer.
+* **Phase 3 (Initial Stamp):** `RDTSC` captures the initial 64-bit cycle count into `EAX` and `ESI`.
+* **Phase 4 (Memory Write):** `MOV dword ptr [ECX], EAX` writes to the stack, followed by a second `RDTSC` call.
+* **Phase 5 (Delta Extraction):** `SUB EAX, ESI` computes the elapsed cycles, stored in `EBX`.
 ---
 
 ## 4. Physical Interpretation and Analysis of the Captured Metric
 
-During runtime debugging within the `x32dbg` environment, freezing the execution thread directly via a hardware Breakpoint at the final calculation instruction at address `00401010` exposes the following precise physical characteristics in the register layout panel:
+Setting a hardware breakpoint at `00401010` in `x32dbg` shows the final delta in the registers panel:
 
-* **Captured Output Value:** **`28` Clock Cycles**.
+* **Captured Output Value:** **28 Clock Cycles** (`0x1C`).
 
 ### Technical Diagnosis of the Delta:
-This exceptionally low execution window (exactly **28 clock cycles**) provides undeniable empirical evidence of a definitive **Cache Hit** event. The processor performed the memory modification locally within the high-speed boundaries of the internal **L1 Data Cache** mapped by the `ESP` stack register. 
+This 28-cycle delta indicates a direct **L1 Data Cache Hit**, confirming the memory write occurred inside the processor's fastest internal cache mapped by `ESP`.
 
-Had the targeted storage reference been purged or un-cached, forcing the execution unit to route commands outward to the system board RAM, the clock counter would have experienced a sharp latency penalty, spiking instantly to a range of **200 to 300+ clock cycles**. The program successfully resolved and isolated the physical operational state of the storage hardware at a single-digit cycle precision tier.
+If the target address had been un-cached and routed to main RAM, the cycle count would have jumped to roughly **200 to 300+ clock cycles**.
 
 ---
 
 ## 5. Software Challenges in Modern Production Environments
 
-While the attack vector executes flawlessly inside an isolated debugger boundary, production deployment introduces architectural complexities:
+Running this technique outside an isolated debugger introduces two hardware-level challenges:
 
-1. **Out-of-Order Execution Optimization:** Modern performance-optimized CPUs execute instruction trees speculatively. In raw environments, the hardware decoder can shuffle `RDTSC` sequence blocks. To maintain absolute deterministic boundaries in specialized security research, serialization barriers like fence instructions (`LFENCE`) are required.
-2. **Hardware Pre-fetch Systems:** Internal CPU logic automatically maps data access profiles and pre-loads values into cache layers. To expose raw main memory latency deltas, researchers deploy explicit instructions such as `CLFLUSH` (Cache Line Flush) to manually invalidate targeted cache rows and force a hard physical RAM draw.
-
----
+1. **Out-of-Order Execution:** Modern CPUs execute instructions speculatively and can reorder `RDTSC` blocks. Serialization instructions like `LFENCE` are required to enforce strict execution order.
+2. **Hardware Pre-fetching:** CPUs automatically pre-load predicted memory lines into cache. Measuring raw RAM latency requires explicit cache-flushing instructions like `CLFLUSH` to invalidate target cache lines first.
 
 ## 6. Experimental Visual Walkthrough & Screenshots
 
-Below is the step-by-step visual documentation mapping the real-time physical execution profile extracted during the debugging process.
+Step-by-step documentation of the execution profile captured during debugging:
 
 ### Step 1: Writing the Assembly Source Code
 <img width="1680" height="1050" alt="1" src="https://github.com/user-attachments/assets/12c26224-82aa-429a-bfaf-21413f9db14c" />
