@@ -33,79 +33,80 @@ steps inside x32dbg can be followed from the original project files: writing cod
 ### one writing the assembly code
 <img width="1680" height="1050" alt="1" src="https://github.com/user-attachments/assets/12c26224-82aa-429a-bfaf-21413f9db14c" />
 
-*Writing the initial assembly logic.*
+*writing the assembly code.*
 
 ### two opening the project folder
 <img width="1680" height="1020" alt="2" src="https://github.com/user-attachments/assets/49d2fc99-e41e-4d8a-bb8d-73f69f93a6fa" />
 
-*Locating the source files.*
+*opening the project folder.*
 
 ### three disassembling the object file
 <img width="1680" height="1020" alt="3" src="https://github.com/user-attachments/assets/ece20239-3c43-43bc-90fc-c26f3ea2a2f2" />
 
-*Compiling using NASM tool.*
+*checking the object file with ndisasm.*
 
 ### four linking the executable
 <img width="1680" height="1020" alt="4" src="https://github.com/user-attachments/assets/31b0a216-048b-442d-a08d-239a4fce63fe" />
 
-*Generating executable using GCC tool.*
+*linking the executable with gcc.*
 
 ### five loading the binary in x32dbg
 <img width="1680" height="1020" alt="5" src="https://github.com/user-attachments/assets/c951328b-5365-4add-afc1-da4a2f5535db" />
 
-*Opening the program for analysis.*
+*loading the program in x32dbg.*
 
 ### six hitting the system breakpoint
 <img width="1680" height="1020" alt="6" src="https://github.com/user-attachments/assets/9954c027-1935-458a-85cf-57ad779e2e3d" />
 
-*Debugger loading standard library modules.*
+*pausing at the system breakpoint.*
 
 ###  seven checking initial registers
 <img width="1680" height="1020" alt="7" src="https://github.com/user-attachments/assets/beec6731-8830-4519-9b98-ab838218b36f" />
 
-*Inspecting registers layout before modification.*
+*looking at the registers before running.*
 
 ###  eight checking the stack
 <img width="1680" height="1020" alt="8" src="https://github.com/user-attachments/assets/bd67fbfc-9b44-4515-98b6-961771629225" />
 
-*Monitoring memory stack framework initialization.*
+*looking at the stack.*
 
 ###  nine viewing module symbols
 <img width="1680" height="892" alt="9" src="https://github.com/user-attachments/assets/c9abee98-dd83-4d0b-becc-1b09cccd6f16" />
 
-*Extracting module execution entry addresses.*
+*checking the module list.*
 
 ###  ten finding the entry point address
 <img width="1680" height="892" alt="10" src="https://github.com/user-attachments/assets/05517bf3-2c18-4160-8413-e458449e8e48" />
 
-*Pinpointing core program target code.*
+*finding the entry point at 00401000.*
 
 ###  eleven jumping to the assembly code
 <img width="1680" height="1020" alt="11" src="https://github.com/user-attachments/assets/4ecf4a3b-ab71-4875-a7b2-7791bd81253d" />
 
-*Navigating to base memory instruction.*
+*jumping to my assembly code.*
 
 ###  twelve viewing the instructions in memory
 <img width="1680" height="1020" alt="12" src="https://github.com/user-attachments/assets/267cae69-197b-4b0d-af7c-cebac3d06e26" />
 
-*Inspecting raw code layout.*
+*seeing the instructions in memory.*
 
 ###  thirteen setting a breakpoint on sub
 <img width="1680" height="1020" alt="13" src="https://github.com/user-attachments/assets/e7725ecd-aef4-45f2-a7a2-072fb33d5aa9" />
 
-*Setting breakpoint at sub instruction.*
+*putting a breakpoint on the sub instruction.*
 
 ### fourteen running until the breakpoint hits
 <img width="1680" height="1020" alt="14" src="https://github.com/user-attachments/assets/128fb514-2178-4b3e-8880-928170c69e16" />
 
-*Executing code until breakpoint triggers.*
+*running the code until it hits the breakpoint.*
 
 ### fifteen checking the cycle count in eax
 <img width="1680" height="1020" alt="15" src="https://github.com/user-attachments/assets/75ce6280-e183-486e-b1a3-59f120a362d7" />
 
-*Opening register modification hex window.*
+*checking eax to see the cycle count.*
 
 ### sixteen confirming the 28 cycles result
 <img width="1680" height="1020" alt="16" src="https://github.com/user-attachments/assets/06bde459-3d7a-4e82-99c7-e14e7e4b6405" />
 
-*Confirming precise 28 cycles result.*
+*seeing the final 28 cycles result (0x1c).*
+
