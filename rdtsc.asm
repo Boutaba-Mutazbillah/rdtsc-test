@@ -22,4 +22,4 @@ _start:
     xor eax, eax
 	xor ecx, ecx 
 	
-	hlt
+	ret
